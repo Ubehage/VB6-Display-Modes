@@ -37,7 +37,7 @@ Properties (Read-only)
 - **Colors** (Long) — Number of colors supported (derived from Bits)
 
 Functions
-- **UseThisMode()  **. Applies this display mode (changes screen resolution and color depth).
+- **UseThisMode()**. Applies this display mode (changes screen resolution and color depth).
 
 ---
 
@@ -57,4 +57,5 @@ Copyright © Ubehage
 ## Credits
 
 Created by Ubehage  
+
 [GitHub Profile](https://github.com/Ubehage)
