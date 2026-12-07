@@ -17,7 +17,9 @@ Dim m_Bits As Long
 Dim m_Width As Long
 Dim m_Height As Long
 
-Dim m_ModesParent As DisplayModes
+' The display this mode belongs to ("" = the main display).
+' A name, not a reference to the DisplayModes object: a reference both ways would keep both objects alive.
+Dim m_DeviceName As String
 
 Public Property Get Bits() As Long
   Bits = m_Bits
@@ -42,8 +44,8 @@ Public Property Get Colors() As Double
       Colors = 4294967296#
   End Select
 End Property
-Friend Property Get ModesParent() As DisplayModes
-  Set ModesParent = m_ModesParent
+Public Property Get DeviceName() As String
+  DeviceName = m_DeviceName
 End Property
 Friend Property Let Bits(New_Bits As Long)
   m_Bits = New_Bits
@@ -54,10 +56,11 @@ End Property
 Friend Property Let Height(New_Height As Long)
   m_Height = New_Height
 End Property
-Friend Property Let ModesParent(New_ModesParent As DisplayModes)
-  Set m_ModesParent = New_ModesParent
+Friend Property Let DeviceName(New_DeviceName As String)
+  m_DeviceName = New_DeviceName
 End Property
 
-Public Sub UseThisMode()
-  ChangeDisplayMode m_Width, m_Height, m_Bits
-End Sub
+' Switches the display this mode belongs to into this mode. Returns True if Windows accepted it.
+Public Function UseThisMode() As Boolean
+  UseThisMode = ChangeDisplayMode(m_DeviceName, m_Width, m_Height, m_Bits)
+End Function

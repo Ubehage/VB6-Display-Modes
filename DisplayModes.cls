@@ -13,23 +13,28 @@ Attribute VB_PredeclaredId = False
 Attribute VB_Exposed = True
 Option Explicit
 
-Private Const LOGPIXELSX = 88
-Private Const LOGPIXELSY = 90
-Private Const BITSPIXEL = 12
-Private Const HORZRES = 8
-Private Const VERTRES = 10
-
 Dim m_Count As Long
 Dim m_DisplayMode() As DisplayMode
 
-Private Declare Function EnumDisplaySettings Lib "user32" Alias "EnumDisplaySettingsA" (ByVal lpszDeviceName As Long, ByVal iModeNum As Long, lpDevMode As Any) As Boolean
-Private Declare Function GetDeviceCaps Lib "gdi32" (ByVal hDC As Long, ByVal nIndex As Long) As Long
+' The display to list the modes of, for example "\.\DISPLAY2" ("" = the main display).
+Dim m_DeviceName As String
 
 Public Property Get Count() As Long
   Count = m_Count
 End Property
 Public Property Get DisplayMode(Index As Long) As DisplayMode
   Set DisplayMode = m_DisplayMode(Index)
+End Property
+Public Property Get DeviceName() As String
+  DeviceName = m_DeviceName
+End Property
+' Selects the display to work with and lists its modes. "" selects the main display.
+' Use Monitors to find the device names (Monitor.DeviceName), or Monitor.DisplayModes directly.
+Public Property Let DeviceName(New_DeviceName As String)
+  If Not m_DeviceName = New_DeviceName Then
+    m_DeviceName = New_DeviceName
+    Refresh
+  End If
 End Property
 
 Public Function GetDisplayMode(Width As Long, Height As Long, Bits As Long) As DisplayMode
@@ -40,19 +45,19 @@ Public Function GetDisplayMode(Width As Long, Height As Long, Bits As Long) As D
   End If
 End Function
 
+' The mode the display is in now, or Nothing if the display is not found.
 Public Function GetCurrentDisplayMode() As DisplayMode
-  Dim hWndDesk As Long
-  Dim hDcDesk As Long
+  Dim dMode As DEVMODE
   Dim sWidth As Long
   Dim sHeight As Long
   Dim sBits As Long
-  hWndDesk = GetDesktopWindow
-  hDcDesk = GetWindowDC(hWndDesk)
-  sWidth = GetDeviceCaps(hDcDesk, HORZRES)
-  sHeight = GetDeviceCaps(hDcDesk, VERTRES)
-  sBits = GetDeviceCaps(hDcDesk, BITSPIXEL)
-  ReleaseDC hWndDesk, hDcDesk
-  Set GetCurrentDisplayMode = GetDisplayMode(sWidth, sHeight, sBits)
+  dMode.dmSize = Len(dMode)
+  If Not EnumDisplaySettings(DeviceArgument(m_DeviceName), ENUM_CURRENT_SETTINGS, dMode) = 0 Then
+    sWidth = dMode.dmPelsWidth
+    sHeight = dMode.dmPelsHeight
+    sBits = dMode.dmBitsPerPel
+    Set GetCurrentDisplayMode = GetDisplayMode(sWidth, sHeight, sBits)
+  End If
 End Function
 
 Public Sub Refresh()
@@ -82,7 +87,7 @@ Private Sub AddDisplayMode(Width As Long, Height As Long, Bits As Long)
   m_Count = (m_Count + 1)
   Set m_DisplayMode(m_Count) = New DisplayMode
   With m_DisplayMode(m_Count)
-    .ModesParent = Me
+    .DeviceName = m_DeviceName
     .Width = Width
     .Height = Height
     .Bits = Bits
@@ -92,11 +97,10 @@ End Sub
 Private Sub GetDisplayModes()
   Dim dMode As DEVMODE
   Dim dM As Long
-  Dim r As Long
-  dMode.dmFields = DM_PELSWIDTH Or DM_PELSHEIGHT Or DM_BITSPERPEL
-  dMode.dmSize = LenB(dMode)
   dM = 0
-  Do While EnumDisplaySettings(0&, dM, dMode) > 0
+  Do
+    dMode.dmSize = Len(dMode)
+    If EnumDisplaySettings(DeviceArgument(m_DeviceName), dM, dMode) = 0 Then Exit Do
     If dMode.dmBitsPerPel > 4 Then
       AddNewDisplayMode dMode
     End If
@@ -129,4 +133,3 @@ End Sub
 Private Sub Class_Terminate()
   Clear
 End Sub
-
